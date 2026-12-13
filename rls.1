@@ -1,0 +1,69 @@
+.TH RLS 1 "2026-12-13" "rls 0.1.0" "User Commands"
+.SH NAME
+rls \- ls with Nerd Font icons, colors, long format and a tree view
+.SH SYNOPSIS
+.B rls
+[\fIOPTIONS\fR] [\fIPATH\fR...]
+.SH DESCRIPTION
+.B rls
+lists directory contents with file-type icons and colors. Output is a
+terminal-width grid on a TTY and one name per line when piped.
+.SH OPTIONS
+.TP
+.B \-l
+Long format: mode, links, owner, group, size, mtime, name.
+.TP
+.B \-a
+Include entries beginning with a dot.
+.TP
+.B \-A
+Like \fB\-a\fR but omit \fB.\fR and \fB..\fR.
+.TP
+.B \-1
+One entry per line.
+.TP
+.B \-r
+Reverse the sort order.
+.TP
+.B \-t
+Sort by modification time, newest first.
+.TP
+.B \-S
+Sort by size, largest first.
+.TP
+.B \-d
+Accepted for compatibility (directories are listed).
+.TP
+.B \-\-tree
+Recursive tree view.
+.TP
+.B \-\-depth \fIN\fR
+Limit tree recursion to \fIN\fR levels.
+.TP
+.B \-\-icons
+Force Nerd Font icons (even when piped).
+.TP
+.B \-\-no-icons
+Disable icons.
+.TP
+.B \-\-color=\fIauto|always|never\fR
+Control ANSI colors.
+.TP
+.B \-h, \-\-help
+Show usage.
+.TP
+.B \-v, \-\-version
+Show version.
+.SH EXAMPLES
+.nf
+rls -la
+rls --tree --depth 2 /etc
+rls --icons --color=always | less -R
+alias ls='rls'
+.fi
+.SH LICENSE
+MIT.
+.SH SEE ALSO
+.BR ls (1),
+.BR lsd (1),
+.BR eza (1)
