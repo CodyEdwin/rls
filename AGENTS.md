@@ -42,3 +42,7 @@ sh tests/smoke.sh      # runs rls against this repo
 
 Copy `rls` to `ReichArch/app/src/main/assets/bootstrap/rls`, bump the
 ReichArch ledger, and keep behaviour identical.
+
+## Language policy
+
+- **JVM/Android code: Java only. Never Kotlin.**
