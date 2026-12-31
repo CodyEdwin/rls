@@ -1,4 +1,4 @@
-.TH RLS 1 "2026-12-31" "rls 0.2.0" "User Commands"
+.TH RLS 1 "2026-12-31" "rls 0.3.0" "User Commands"
 .SH NAME
 rls \- ls with Nerd Font icons, colors, long format and a tree view
 .SH SYNOPSIS
@@ -31,14 +31,25 @@ Sort by modification time, newest first.
 .B \-S
 Sort by size, largest first.
 .TP
-.B \-d
-Accepted for compatibility (directories are listed).
+.B \-d, \-\-directory-only
+Display directories themselves, not their contents. With \fB\-\-tree\fR,
+show only directories and recurse through them.
+.TP
+.B \-R, \-\-recursive
+List directories recursively with \fBpath:\fR headers and blank separators.
+.TP
+.B \-L, \-\-dereference
+Follow symbolic links: show target metadata/type without arrows and traverse
+symlinked directories in tree mode.
 .TP
 .B \-\-tree
-Recursive tree view.
+lsd-style recursive tree view. Prints the root node line followed by
+\fB├──\fR/\fB└──\fR branches. Combine with \fB\-l\fR for aligned long metadata
+on every node.
 .TP
-.B \-\-depth \fIN\fR
-Limit tree recursion to \fIN\fR levels.
+.B \-\-depth \fIN\fR, \-\-depth=\fIN\fR
+Limit recursion depth. In tree mode, depth 0 shows only the root, depth 1 shows
+the root and its immediate children.
 .TP
 .B \-\-icons
 Force Nerd Font icons (even when piped).
@@ -57,7 +68,10 @@ Show version.
 .SH EXAMPLES
 .nf
 rls -la
-rls --tree --depth 2 /etc
+rls --tree --depth=2 /etc
+rls --tree -d
+rls --tree -l --depth 2
+rls -R --depth 2
 rls --icons --color=always | less -R
 alias ls='rls'
 .fi

@@ -18,8 +18,13 @@ Part of [ReichArch](https://github.com/CodyEdwin/ReichArch), now its own thing.
 - grid layout that fits your terminal width
 - `-l` long format (permissions, links, owner, group, size, date)
 - `-a` / `-A` hidden files, `-t` / `-S` sorting, `-r` reverse, `-1` one per line
-- `--tree [--depth N]`
-- symlink targets (`name -> target`)
+- lsd-style `--tree`: root node line, `├──`/`└──` branches, `--depth N` /
+  `--depth=N`, `-d` directory-only trees, `-L` symlink dereferencing, and
+  `-l --tree` aligned long metadata
+- `-R` / `--recursive` standard recursive listing with `path:` headers
+- `-d` / `--directory-only` (directories themselves, or directory trees with
+  `--tree`)
+- symlink targets (`name → target`)
 - clean, one-name-per-line output when piped
 - zero runtime dependencies beyond libc; no external crates
 
@@ -51,10 +56,14 @@ makepkg -si
 ## Use
 
 ```sh
-rls                 # grid + icons + colors
-rls -l              # long format
-rls -la             # include dotfiles
-rls --tree --depth 2
+rls                     # grid + icons + colors
+rls -l                  # long format
+rls -la                 # include dotfiles
+rls --tree --depth=2    # lsd-style tree, root line + depth limit
+rls --tree -d           # directory-only tree
+rls --tree -L           # follow symlinked directories
+rls --tree -l           # long metadata in tree layout
+rls -R --depth 2        # recursive listing with path headers
 rls -S -r ~/Downloads
 ```
 
@@ -79,6 +88,14 @@ total 789
 -rw-r--r--   1 root  root       1B Oct 19 09:40 arch-release
 drwxr-xr-x   5 root  root      4.0K Dec 13 08:20 cron.d
 lrwxrwxrwx   1 root  root        13 Dec 13 08:20 localtime → /usr/share/zoneinfo/UTC
+
+$ rls --tree --depth=2 --no-icons --color=never
+.
+├── Cargo.toml
+├── src
+│   ├── cli.rs
+│   └── ...
+└── tests
 ```
 
 ## Source layout

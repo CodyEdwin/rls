@@ -1,5 +1,5 @@
 pkgname=rls
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="ls with Nerd Font icons, colors, long format and a tree view"
 arch=('x86_64' 'aarch64')

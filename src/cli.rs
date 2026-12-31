@@ -5,8 +5,9 @@ use crate::options::{Options, ToggleMode};
 pub const HELP: &str = "\
 rls — ReichArch ls with Nerd Font icons and colors (lsd-flavoured).
 
-  rls [-l] [-a] [-A] [-1] [-r] [-t] [-S] [--tree] [--depth N]
-      [--icons|--no-icons] [--color=auto|always|never] [PATH...]
+  rls [-l] [-a] [-A] [-1] [-r] [-t] [-S] [-d] [-R] [-L]
+      [--tree] [--depth N] [--icons|--no-icons]
+      [--color=auto|always|never] [PATH...]
 
 Defaults: grid + icons + colors on a TTY; one name per line otherwise.
 ";
@@ -56,6 +57,12 @@ where
             options.color = ToggleMode::from_color_value(value);
         } else if arg == "--tree" {
             options.tree = true;
+        } else if arg == "--recursive" {
+            options.recursive = true;
+        } else if arg == "--dereference" {
+            options.dereference = true;
+        } else if arg == "--directory-only" {
+            options.dirs_only = true;
         } else if arg == "--depth" {
             i += 1;
             options.depth = Some(
@@ -63,6 +70,8 @@ where
                     .and_then(|v| v.parse::<usize>().ok())
                     .unwrap_or(3),
             );
+        } else if let Some(value) = arg.strip_prefix("--depth=") {
+            options.depth = Some(value.parse::<usize>().unwrap_or(3));
         } else if arg.starts_with("--") {
             // Unknown long options are ignored for ls compatibility.
         } else if arg.starts_with('-') && arg.len() > 1 {
@@ -70,6 +79,8 @@ where
                 match ch {
                     '1' => options.one_per_line = true,
                     'd' => options.dirs_only = true,
+                    'R' => options.recursive = true,
+                    'L' => options.dereference = true,
                     'a' => options.all = true,
                     'A' => options.almost = true,
                     'l' => options.long = true,
@@ -154,6 +165,22 @@ mod tests {
     fn depth_without_value_defaults_to_three() {
         let (o, _) = opts(&["--depth"]);
         assert_eq!(o.depth, Some(3));
+    }
+
+    #[test]
+    fn depth_equals_form() {
+        let (o, _) = opts(&["--depth=2"]);
+        assert_eq!(o.depth, Some(2));
+        let (o, _) = opts(&["--depth=0"]);
+        assert_eq!(o.depth, Some(0));
+    }
+
+    #[test]
+    fn lsd_tree_related_flags() {
+        let (o, _) = opts(&["-R", "-L", "-d"]);
+        assert!(o.recursive && o.dereference && o.dirs_only);
+        let (o, _) = opts(&["--recursive", "--dereference", "--directory-only"]);
+        assert!(o.recursive && o.dereference && o.dirs_only);
     }
 
     #[test]

@@ -68,10 +68,10 @@ fn stderr(output: &Output) -> String {
 fn version_and_help() {
     let out = Command::new(BIN).arg("--version").output().unwrap();
     assert!(out.status.success());
-    assert_eq!(stdout(&out).trim(), "rls 0.2.0");
+    assert_eq!(stdout(&out).trim(), "rls 0.3.0");
 
     let out = Command::new(BIN).arg("-v").output().unwrap();
-    assert_eq!(stdout(&out).trim(), "rls 0.2.0");
+    assert_eq!(stdout(&out).trim(), "rls 0.3.0");
 
     for flag in ["-h", "--help"] {
         let out = Command::new(BIN).arg(flag).output().unwrap();
@@ -184,6 +184,7 @@ fn tree_and_depth() {
 
     let out = run_in(dir.path(), &["--tree", "--depth", "1"]);
     let text = stdout(&out);
+    assert!(text.starts_with(".\n"));
     assert!(text.contains("├── sub") || text.contains("└── sub"));
     assert!(text.contains("top.txt"));
     assert!(!text.contains("nested.txt"));
@@ -191,6 +192,180 @@ fn tree_and_depth() {
     let out = run_in(dir.path(), &["--tree"]);
     let text = stdout(&out);
     assert!(text.contains("nested.txt"));
+}
+
+#[test]
+fn tree_prints_lsd_root_and_branches() {
+    let dir = TempDir::new("lsd-tree");
+    dir.write("one", b"");
+    fs::create_dir(dir.path().join("one.d")).unwrap();
+    dir.write("one.d/two", b"");
+
+    let out = run_in(dir.path(), &["--tree", "--no-icons", "--color=never"]);
+    assert!(out.status.success());
+    assert_eq!(stdout(&out), ".\n├── one\n└── one.d\n    └── two\n");
+}
+
+#[test]
+fn tree_depth_zero_equals_and_nested() {
+    let dir = TempDir::new("lsd-depth");
+    dir.write("top", b"");
+    fs::create_dir(dir.path().join("sub")).unwrap();
+    dir.write("sub/nested", b"");
+
+    let out = run_in(
+        dir.path(),
+        &["--tree", "--depth", "0", "--no-icons", "--color=never"],
+    );
+    assert_eq!(stdout(&out), ".\n");
+
+    let out = run_in(
+        dir.path(),
+        &["--tree", "--depth=1", "--no-icons", "--color=never"],
+    );
+    let text = stdout(&out);
+    assert!(text.contains("├── sub") || text.contains("└── sub"));
+    assert!(!text.contains("nested"));
+
+    let out = run_in(
+        dir.path(),
+        &["--tree", "--depth=2", "--no-icons", "--color=never"],
+    );
+    let text = stdout(&out);
+    assert!(text.contains("nested"));
+}
+
+#[test]
+fn tree_directory_only_recurses_directories() {
+    let dir = TempDir::new("lsd-tree-d");
+    dir.write("one", b"");
+    dir.write("two", b"");
+    fs::create_dir(dir.path().join("one.d")).unwrap();
+    dir.write("one.d/one", b"");
+    fs::create_dir(dir.path().join("one.d/one.d")).unwrap();
+    fs::create_dir(dir.path().join("two.d")).unwrap();
+
+    let out = run_in(dir.path(), &["--tree", "-d", "--no-icons", "--color=never"]);
+    assert_eq!(stdout(&out), ".\n├── one.d\n│   └── one.d\n└── two.d\n");
+
+    let out = run_in(
+        dir.path(),
+        &["--tree", "--directory-only", "--no-icons", "--color=never"],
+    );
+    assert_eq!(stdout(&out), ".\n├── one.d\n│   └── one.d\n└── two.d\n");
+
+    let out = run_in(dir.path(), &["-d", "--no-icons", "--color=never", "one.d"]);
+    assert_eq!(stdout(&out), "one.d\n");
+    let out = run_in(dir.path(), &["-d", "--no-icons", "--color=never"]);
+    assert_eq!(stdout(&out), ".\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn tree_dereference_follows_directory_symlinks() {
+    let dir = TempDir::new("lsd-deref");
+    fs::create_dir(dir.path().join("one.d")).unwrap();
+    dir.write("one.d/samplefile", b"");
+    std::os::unix::fs::symlink("one.d", dir.path().join("link")).unwrap();
+
+    let out = run_in(dir.path(), &["--tree", "--no-icons", "--color=never"]);
+    assert_eq!(
+        stdout(&out),
+        ".\n├── link → one.d\n└── one.d\n    └── samplefile\n"
+    );
+
+    let out = run_in(dir.path(), &["--tree", "-L", "--no-icons", "--color=never"]);
+    assert_eq!(
+        stdout(&out),
+        ".\n├── link\n│   └── samplefile\n└── one.d\n    └── samplefile\n"
+    );
+
+    let out = run_in(
+        dir.path(),
+        &["--tree", "--dereference", "--no-icons", "--color=never"],
+    );
+    assert_eq!(
+        stdout(&out),
+        ".\n├── link\n│   └── samplefile\n└── one.d\n    └── samplefile\n"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn tree_dereference_stops_at_symlink_cycle() {
+    let dir = TempDir::new("lsd-loop");
+    fs::create_dir(dir.path().join("sub")).unwrap();
+    std::os::unix::fs::symlink("..", dir.path().join("sub/up")).unwrap();
+    std::os::unix::fs::symlink(".", dir.path().join("self")).unwrap();
+
+    let out = run_in(dir.path(), &["--tree", "-L", "--no-icons", "--color=never"]);
+    assert!(out.status.success());
+    let text = stdout(&out);
+    assert_eq!(text, ".\n├── self\n└── sub\n    └── up\n");
+}
+
+#[test]
+fn tree_long_format_aligned_with_prefix() {
+    let dir = TempDir::new("lsd-long-tree");
+    dir.write("file.txt", b"hello");
+    fs::create_dir(dir.path().join("sub")).unwrap();
+    dir.write("sub/nested.txt", b"");
+
+    let out = run_in(dir.path(), &["--tree", "-l", "--no-icons", "--color=never"]);
+    assert!(out.status.success());
+    let text = stdout(&out);
+    assert!(!text.contains("total "));
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 4);
+    assert!(lines[0].starts_with("drwxr-xr-x"));
+    assert!(lines[0].ends_with(" ."));
+    assert!(lines[1].starts_with("-rw-r--r--"));
+    assert!(lines[1].contains("5B"));
+    assert!(lines[1].contains("├── file.txt"));
+    assert!(lines[2].contains("└── sub"));
+    assert!(lines[3].contains("    └── nested.txt"));
+}
+
+#[test]
+fn recursive_listing_and_depth() {
+    let dir = TempDir::new("lsd-recursive");
+    dir.write("a.txt", b"a");
+    fs::create_dir(dir.path().join("sub")).unwrap();
+    dir.write("sub/b.txt", b"b");
+    fs::create_dir(dir.path().join("sub/deep")).unwrap();
+    dir.write("sub/deep/c.txt", b"c");
+    dir.write(".hidden", b"h");
+
+    let out = run_in(dir.path(), &["-R", "--no-icons", "--color=never"]);
+    assert!(out.status.success());
+    assert_eq!(
+        stdout(&out),
+        "a.txt\nsub\n\n./sub:\nb.txt\ndeep\n\n./sub/deep:\nc.txt\n"
+    );
+
+    let out = run_in(
+        dir.path(),
+        &["--recursive", "--depth=2", "--no-icons", "--color=never"],
+    );
+    assert_eq!(stdout(&out), "a.txt\nsub\n\n./sub:\nb.txt\ndeep\n");
+
+    let out = run_in(dir.path(), &["-R", "-a", "--no-icons", "--color=never"]);
+    let text = stdout(&out);
+    let root_lines: Vec<&str> = text.lines().take_while(|l| !l.is_empty()).collect();
+    assert_eq!(root_lines, vec![".hidden", "a.txt", "sub"]);
+
+    let out = run_in(
+        dir.path(),
+        &["-R", "-a", "-r", "--no-icons", "--color=never"],
+    );
+    let text = stdout(&out);
+    let root_lines: Vec<&str> = text.lines().take_while(|l| !l.is_empty()).collect();
+    assert_eq!(root_lines, vec!["sub", "a.txt", ".hidden"]);
+
+    let out = run_in(dir.path(), &["-R", "-l", "--no-icons", "--color=never"]);
+    let text = stdout(&out);
+    assert!(text.starts_with("total "));
+    assert!(text.contains("./sub:\n"));
 }
 
 #[test]
@@ -254,13 +429,32 @@ fn missing_path_errors_and_exit_code() {
 }
 
 #[test]
-fn unknown_flags_and_d_are_accepted() {
+fn unknown_flags_are_accepted() {
     let dir = TempDir::new("flags");
     dir.write("a", b"");
 
-    let out = run_in(dir.path(), &["-d", "--unknown-flag", "-Z"]);
+    let out = run_in(dir.path(), &["--unknown-flag", "-Z"]);
     assert!(out.status.success());
     assert_eq!(stdout(&out), "a\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn dereference_lists_symlinked_directory_contents() {
+    let dir = TempDir::new("lsd-deref-arg");
+    fs::create_dir(dir.path().join("target")).unwrap();
+    dir.write("target/inside.txt", b"x");
+    std::os::unix::fs::symlink("target", dir.path().join("link")).unwrap();
+
+    let out = run_in(dir.path(), &["link", "--no-icons", "--color=never"]);
+    assert_eq!(stdout(&out), "link → target\n");
+    let out = run_in(dir.path(), &["-L", "link", "--no-icons", "--color=never"]);
+    assert_eq!(stdout(&out), "inside.txt\n");
+    let out = run_in(
+        dir.path(),
+        &["--tree", "-L", "--no-icons", "--color=never", "link"],
+    );
+    assert_eq!(stdout(&out), "link\n└── inside.txt\n");
 }
 
 #[test]

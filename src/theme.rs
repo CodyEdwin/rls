@@ -19,6 +19,7 @@ pub fn color_code(key: &str) -> Option<&'static str> {
         "media" => Some("35"),
         "hidden" => Some("2"),
         "dev" => Some("33;1"),
+        "tree" => Some("38;5;245"),
         _ => None,
     }
 }

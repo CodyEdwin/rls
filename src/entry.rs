@@ -17,11 +17,27 @@ pub struct Entry {
 impl Entry {
     /// Build an entry from a display name and filesystem path.
     pub fn from_path(name: String, path: PathBuf) -> Self {
-        let metadata = fs::symlink_metadata(&path).ok();
-        let is_symlink = metadata
+        Self::from_path_with(name, path, false)
+    }
+
+    /// Build an entry, optionally dereferencing symlinks (like `ls -L`).
+    pub fn from_path_with(name: String, path: PathBuf, dereference: bool) -> Self {
+        let symlink_meta = fs::symlink_metadata(&path).ok();
+        let is_symlink = symlink_meta
             .as_ref()
             .map(|m| m.file_type().is_symlink())
             .unwrap_or(false);
+
+        let (metadata, is_symlink) = if dereference && is_symlink {
+            match fs::metadata(&path) {
+                Ok(followed) => (Some(followed), false),
+                // Broken symlink: keep link metadata/arrow.
+                Err(_) => (symlink_meta, true),
+            }
+        } else {
+            (symlink_meta, is_symlink)
+        };
+
         let is_dir_no_follow = metadata
             .as_ref()
             .map(|m| m.file_type().is_dir())
@@ -37,11 +53,16 @@ impl Entry {
 
     /// Build an entry for a path argument (name is the final component).
     pub fn from_argument(path: &Path) -> Self {
+        Self::from_argument_with(path, false)
+    }
+
+    /// Build an entry for a path argument, optionally dereferencing symlinks.
+    pub fn from_argument_with(path: &Path, dereference: bool) -> Self {
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| path.to_string_lossy().into_owned());
-        Self::from_path(name, path.to_path_buf())
+        Self::from_path_with(name, path.to_path_buf(), dereference)
     }
 
     pub fn mode(&self) -> Option<u32> {

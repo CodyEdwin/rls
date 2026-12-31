@@ -36,6 +36,7 @@ sh tests/smoke.sh      # builds and runs rls against this repo
 - 0.1.0 — first standalone release (Python; icons, colors, grid, long, tree,
   PKGBUILD).
 - 0.2.0 — complete Rust rewrite with modular source layout; no Python.
+- 0.3.0 — lsd-style tree (root line, depth, -d, -L, -l --tree, -R recursive).
 - Update `CHANGELOG.md` for every user-visible change.
 
 ## Future

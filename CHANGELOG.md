@@ -1,5 +1,25 @@
 # Changelog — rls
 
+## 0.3.0 — 2026-12-31
+
+- lsd-style tree output: prints the root node line (`.` or directory name)
+  followed by `├──`/`└──` branches and indentation, with gray tree edges when
+  colored.
+- `--depth N` and `--depth=N` limit tree recursion (depth 0 shows only root,
+  depth 1 shows root plus immediate children).
+- `-d`/`--directory-only`: with `--tree`, lists directories recursively only;
+  without tree, prints directory arguments themselves instead of their contents.
+- `-L`/`--dereference`: resolves symlink metadata, shows symlink targets as
+  their real type without arrows, and traverses symlinked directories in tree
+  (with ancestor cycle protection).
+- `-l --tree`: aligned long metadata (permissions, links, owner, group, size,
+  date, name) for the root and every tree node, with tree prefixes before the
+  name and no `total` line.
+- `-R`/`--recursive`: standard recursive listing with `path:` headers and blank
+  separators; respects `--depth`, sorting, hidden files, and long/icon/color
+  options.
+- Version bump to 0.3.0.
+
 ## 0.2.0 — 2026-12-31
 
 - Complete rewrite in Rust (removed the Python implementation).

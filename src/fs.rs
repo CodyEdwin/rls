@@ -20,7 +20,11 @@ pub fn entries_of(path: &Path, options: &Options) -> io::Result<Vec<Entry>> {
         if !options.show_hidden() && name.starts_with('.') {
             continue;
         }
-        items.push(Entry::from_path(name, dir_entry.path()));
+        items.push(Entry::from_path_with(
+            name,
+            dir_entry.path(),
+            options.dereference,
+        ));
     }
     sort_entries(&mut items, options);
     Ok(items)

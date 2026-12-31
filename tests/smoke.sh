@@ -14,9 +14,13 @@ RLS=${RLS_BIN:-target/release/rls}
 "$RLS" -1 . | grep -q README.md
 "$RLS" -l . | grep -q README.md
 "$RLS" --tree --depth 1 . | grep -q README.md
+"$RLS" --tree --depth=1 --no-icons --color=never . | grep -q '^\.$'
+"$RLS" --tree -d --no-icons --color=never . | grep -q src
+"$RLS" --tree -l --no-icons --color=never . | grep -q '^drwx'
+"$RLS" -R --depth=1 --no-icons --color=never . | grep -q README.md
 "$RLS" --icons --color=always . | grep -q "$(printf '\033')"
 "$RLS" --no-icons --color=never . | grep -q README.md
-"$RLS" --version | grep -q '^rls 0\.2\.0$'
+"$RLS" --version | grep -q '^rls 0\.3\.0$'
 "$RLS" --help | grep -q 'rls'
 if "$RLS" --no-icons --color=never . | grep -q "$(printf '\033')"; then
     echo "rls smoke: unexpected ANSI escape in plain output" >&2
