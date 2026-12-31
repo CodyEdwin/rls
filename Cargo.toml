@@ -1,0 +1,17 @@
+[package]
+name = "rls"
+version = "0.2.0"
+edition = "2021"
+description = "ls with Nerd Font icons, colors, long format and a tree view"
+license = "MIT"
+repository = "https://github.com/CodyEdwin/rls"
+
+[dependencies]
+
+[lib]
+name = "rls"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rls"
+path = "src/main.rs"

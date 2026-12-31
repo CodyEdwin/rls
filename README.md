@@ -1,7 +1,7 @@
 # rls
 
 `ls` with Nerd Font icons, colors, a terminal-width grid, long format, and a
-tree view. Written in Python, no dependencies.
+tree view. Written in Rust with zero runtime dependencies.
 
 Part of [ReichArch](https://github.com/CodyEdwin/ReichArch), now its own thing.
 
@@ -21,9 +21,11 @@ Part of [ReichArch](https://github.com/CodyEdwin/ReichArch), now its own thing.
 - `--tree [--depth N]`
 - symlink targets (`name -> target`)
 - clean, one-name-per-line output when piped
-- zero dependencies beyond Python 3
+- zero runtime dependencies beyond libc; no external crates
 
 ## Install
+
+Build requirements: a Rust toolchain (`cargo`).
 
 ```sh
 git clone https://github.com/CodyEdwin/rls
@@ -31,10 +33,13 @@ cd rls
 sudo ./install.sh
 ```
 
+`install.sh` runs `cargo build --release` and installs `target/release/rls`.
+
 Or manually:
 
 ```sh
-install -Dm755 rls /usr/local/bin/rls
+cargo build --release --locked
+install -Dm755 target/release/rls /usr/local/bin/rls
 ```
 
 Arch Linux:
@@ -74,6 +79,30 @@ total 789
 -rw-r--r--   1 root  root       1B Oct 19 09:40 arch-release
 drwxr-xr-x   5 root  root      4.0K Dec 13 08:20 cron.d
 lrwxrwxrwx   1 root  root        13 Dec 13 08:20 localtime → /usr/share/zoneinfo/UTC
+```
+
+## Source layout
+
+```
+src/
+  main.rs          entry point
+  cli.rs           argument parsing, help/version
+  options.rs       parsed options and toggle modes
+  term.rs          TTY detection and terminal width
+  sys.rs           minimal libc FFI (ioctl, localtime_r)
+  entry.rs         entry model and file-kind classification
+  fs.rs            directory reading, filtering, sorting
+  theme.rs         color and icon tables
+  passwd.rs        user/group name lookup
+  list.rs          listing orchestration
+  format/
+    color.rs       ANSI painting
+    name.rs        icons, names, symlink targets
+    permissions.rs ls-style mode strings
+    human.rs       human-readable sizes
+    long.rs        long listing
+    grid.rs        column-major grid
+    tree.rs        recursive tree
 ```
 
 ## Compatibility

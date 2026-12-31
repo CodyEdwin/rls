@@ -1,5 +1,6 @@
+/target/
+/.opencode/
 __pycache__/
 *.pyc
 pkg/
-src/
 *.pkg.tar.*

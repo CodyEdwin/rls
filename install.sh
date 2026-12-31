@@ -1,10 +1,18 @@
 #!/bin/sh
-# Install rls into $PREFIX (default /usr/local).
+# Build and install rls into $PREFIX (default /usr/local).
 set -eu
 prefix=${PREFIX:-/usr/local}
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-install -Dm755 "$here/rls" "$prefix/bin/rls"
+if ! command -v cargo >/dev/null 2>&1; then
+    PATH="$HOME/.cargo/bin:$PATH"
+    export PATH
+fi
+
+cd "$here"
+cargo build --release --locked
+
+install -Dm755 "$here/target/release/rls" "$prefix/bin/rls"
 if [ -f "$here/rls.1" ]; then
     install -Dm644 "$here/rls.1" "$prefix/share/man/man1/rls.1"
 fi

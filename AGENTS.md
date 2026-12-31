@@ -10,9 +10,12 @@ It is vendored into [ReichArch](https://github.com/CodyEdwin/ReichArch) at
 
 ## Design rules
 
-- **Zero runtime dependencies** beyond Python 3 (stdlib only). Keep it a
-  single installable file unless there is a strong reason not to; the code is
-  organised by concern (icons, colours, layout, formatting, CLI) with comments.
+- **Rust only, zero external crates.** Use the standard library and minimal
+  `extern "C"` libc bindings. No Python in the shipped product; Python may
+  only be used for build/debug scripts if needed. No runtime dependencies
+  beyond libc.
+- The code lives under `src/`, organised by concern (cli, options, terminal,
+  sys/FFI, entries/fs, theme, formatting, listing) with comments.
 - **Never break piped output.** Icons/colors are TTY-only by default; plain
   mode is one name per line.
 - **Ignore unknown flags** instead of failing; `ls` compatibility is best-effort.
@@ -21,14 +24,18 @@ It is vendored into [ReichArch](https://github.com/CodyEdwin/ReichArch) at
 ## Build / test
 
 ```sh
-sh tests/smoke.sh      # runs rls against this repo
-./rls -l               # manual check
+cargo build --release
+cargo test
+sh tests/smoke.sh      # builds and runs rls against this repo
+./target/release/rls -l   # manual check
 ```
 
 ## Release / history
 
-- Semver-ish: `0.1.0`, `0.1.1`, … Tag releases as `vX.Y.Z`.
-- 0.1.0 — first standalone release (icons, colors, grid, long, tree, PKGBUILD).
+- Semver-ish: `0.1.0`, `0.1.1`, …, `0.2.0`, … Tag releases as `vX.Y.Z`.
+- 0.1.0 — first standalone release (Python; icons, colors, grid, long, tree,
+  PKGBUILD).
+- 0.2.0 — complete Rust rewrite with modular source layout; no Python.
 - Update `CHANGELOG.md` for every user-visible change.
 
 ## Future
@@ -36,13 +43,15 @@ sh tests/smoke.sh      # runs rls against this repo
 - Config file / themes (`~/.config/rls/config.toml`).
 - Git status column, permission colors, `--group-directories-first`.
 - More file-type icons and a Nerd Font fallback mode.
-- Real test suite (unittest) alongside the smoke test.
+- More edge-case and parity coverage in the test suite.
 
 ## Sync into ReichArch
 
-Copy `rls` to `ReichArch/app/src/main/assets/bootstrap/rls`, bump the
-ReichArch ledger, and keep behaviour identical.
+Build the release binary (`cargo build --release`), copy it into
+`ReichArch/app/src/main/assets/bootstrap/rls`, bump the ReichArch ledger, and
+keep behaviour identical.
 
 ## Language policy
 
+- **Product code: Rust only.** Python is permitted only for build/debug scripts.
 - **JVM/Android code: Java only. Never Kotlin.**

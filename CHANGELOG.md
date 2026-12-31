@@ -1,5 +1,21 @@
 # Changelog — rls
 
+## 0.2.0 — 2026-12-31
+
+- Complete rewrite in Rust (removed the Python implementation).
+- Modular source layout: CLI, options, terminal, sys/FFI, entries/fs, theme,
+  passwd, listing, and per-concern formatters (color, name, permissions,
+  human, long, grid, tree).
+- Zero external crates; standard library plus minimal libc bindings only.
+- Behavior preserved: icons/colors on TTY by default, plain piped output,
+  `-l`, `-a`/`-A`, `-1`, `-r`, `-t`, `-S`, `-d`, `--tree`, `--depth`,
+  `--icons`/`--no-icons`, `--color=auto|always|never`, multiple paths,
+  symlink targets, and missing-path exit status.
+- `-A` now shows hidden entries (like `-a`, without `.`/`..`).
+- Unknown `--long` options are ignored as whole flags.
+- Build tooling: Cargo project, updated `install.sh`, `PKGBUILD`, man page,
+  README, and tests (`cargo test` + `tests/smoke.sh`).
+
 ## 0.1.0 — 2026-12-13
 
 - First standalone release.
